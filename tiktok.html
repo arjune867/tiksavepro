@@ -588,7 +588,7 @@
                 const json = await response.json();
 
                 if (json.code !== 0 || !json.data) {
-                    throw new Error(json.msg || "Video tidak ditemukan atau akun bersifat privat.");
+                    throw new Error(json.error || json.msg || "Video tidak ditemukan atau akun bersifat privat.");
                 }
 
                 renderResult(json.data, rawUrl);
@@ -598,11 +598,19 @@
             }
         });
 
+        function safeHttpsUrl(value) {
+            try { const parsed = new URL(String(value || "")); return parsed.protocol === "https:" ? parsed.href : ""; } catch (e) { return ""; }
+        }
+        function escapeHtml(value) {
+            return String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+        }
+
         function renderResult(data, originalUrl) {
             loadingBox.classList.add("hidden");
 
-            document.getElementById("coverImg").src = data.cover || data.origin_cover;
-            document.getElementById("avatarImg").src = data.author?.avatar || "https://placehold.co/40x40/FE2C55/FFFFFF?text=TT";
+            const images = Array.isArray(data.images) ? data.images.map(safeHttpsUrl).filter(Boolean) : [];
+            document.getElementById("coverImg").src = safeHttpsUrl(data.cover || data.origin_cover) || "https://placehold.co/360x560/121216/00F2FE?text=TikTok+HD";
+            document.getElementById("avatarImg").src = safeHttpsUrl(data.author?.avatar) || "https://placehold.co/40x40/FE2C55/FFFFFF?text=TT";
             document.getElementById("authorText").textContent = data.author?.unique_id ? `@${data.author.unique_id}` : "@tiktok_user";
             document.getElementById("statsText").textContent = formatCount(data.play_count);
             document.getElementById("titleText").textContent = data.title || "Video TikTok Tanpa Watermark";
@@ -613,16 +621,16 @@
             const slidesGrid = document.getElementById("slidesGrid");
 
             // Cek apakah postingan TikTok Photo Mode (Slideshow)
-            if (Array.isArray(data.images) && data.images.length > 0) {
-                document.getElementById("mediaTypeBadge").textContent = `Slideshow Foto TikTok (${data.images.length} Slide)`;
+            if (images.length > 0) {
+                document.getElementById("mediaTypeBadge").textContent = `Slideshow Foto TikTok (${images.length} Slide)`;
                 videoGroup.classList.add("hidden");
                 photoGroup.classList.remove("hidden");
                 document.getElementById("slideCount").textContent = data.images.length;
 
-                slidesGrid.innerHTML = data.images.map((imgUrl, idx) => `
+                slidesGrid.innerHTML = images.map((imgUrl, idx) => `
                     <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-square group">
-                        <img src="${imgUrl}" alt="Slide ${idx + 1}" class="w-full h-full object-cover">
-                        <a href="${imgUrl}" target="_blank" rel="noopener noreferrer" download="tiktok_slide_${idx + 1}.jpg" class="absolute inset-x-1.5 bottom-1.5 py-1.5 bg-tt-bg/90 hover:bg-tt-pink text-white text-[11px] font-bold rounded-lg text-center transition">
+                        <img src="${escapeHtml(imgUrl)}" alt="Slide ${idx + 1}" class="w-full h-full object-cover">
+                        <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" download="tiktok_slide_${idx + 1}.jpg" class="absolute inset-x-1.5 bottom-1.5 py-1.5 bg-tt-bg/90 hover:bg-tt-pink text-white text-[11px] font-bold rounded-lg text-center transition">
                             <i class="fa-solid fa-download mr-1"></i> Slide ${idx + 1}
                         </a>
                     </div>
@@ -632,25 +640,25 @@
                 photoGroup.classList.add("hidden");
                 videoGroup.classList.remove("hidden");
 
-                document.getElementById("btnHd").href = data.hdplay || data.play;
+                document.getElementById("btnHd").href = safeHttpsUrl(data.hdplay || data.play) || "#";
                 document.getElementById("hdSizeTag").textContent = formatBytes(data.hd_size || data.size);
 
-                document.getElementById("btnSd").href = data.play;
+                document.getElementById("btnSd").href = safeHttpsUrl(data.play) || "#";
                 document.getElementById("sdSizeTag").textContent = formatBytes(data.size);
 
                 const btnWm = document.getElementById("btnWm");
-                if (data.wmplay) {
+                if (safeHttpsUrl(data.wmplay)) {
                     btnWm.classList.remove("hidden");
-                    btnWm.href = data.wmplay;
+                    btnWm.href = safeHttpsUrl(data.wmplay);
                 } else {
                     btnWm.classList.add("hidden");
                 }
             }
 
             const btnMp3 = document.getElementById("btnMp3");
-            if (data.music) {
+            if (safeHttpsUrl(data.music)) {
                 btnMp3.classList.remove("hidden");
-                btnMp3.href = data.music;
+                btnMp3.href = safeHttpsUrl(data.music);
             } else {
                 btnMp3.classList.add("hidden");
             }
@@ -662,8 +670,8 @@
             saveHistory({
                 title: data.title || "Video TikTok",
                 author: data.author?.unique_id || "tiktok",
-                cover: data.cover,
-                downloadUrl: (Array.isArray(data.images) && data.images.length > 0) ? data.images[0] : (data.hdplay || data.play),
+                cover: safeHttpsUrl(data.cover || data.origin_cover),
+                downloadUrl: images.length > 0 ? images[0] : safeHttpsUrl(data.hdplay || data.play),
                 url: originalUrl
             });
         }
@@ -691,12 +699,12 @@
                 card.classList.remove("hidden");
                 grid.innerHTML = list.map(item => `
                     <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <img src="${item.cover}" alt="Thumb" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-zinc-900">
+                        <img src="${escapeHtml(safeHttpsUrl(item.cover) || "https://placehold.co/48x48/09090B/FFFFFF?text=TT")}" alt="Thumb" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-zinc-900">
                         <div class="min-w-0 flex-grow">
-                            <span class="text-[10px] font-bold text-tt-pink">@${item.author}</span>
-                            <p class="text-xs font-bold text-slate-800 truncate">${item.title}</p>
+                            <span class="text-[10px] font-bold text-tt-pink">@${escapeHtml(item.author)}</span>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.title)}</p>
                         </div>
-                        <a href="${item.downloadUrl}" target="_blank" rel="noopener noreferrer" class="w-8 h-8 rounded-lg bg-tt-bg hover:bg-tt-pink text-white flex items-center justify-center text-xs shrink-0 transition" title="Unduh Ulang">
+                        <a href="${escapeHtml(safeHttpsUrl(item.downloadUrl) || "#")}" target="_blank" rel="noopener noreferrer" class="w-8 h-8 rounded-lg bg-tt-bg hover:bg-tt-pink text-white flex items-center justify-center text-xs shrink-0 transition" title="Unduh Ulang">
                             <i class="fa-solid fa-download"></i>
                         </a>
                     </div>
