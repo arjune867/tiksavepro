@@ -18,7 +18,7 @@ const putCounter = async (env, key) => {
   await env.TIKSAVE_KV.put(key, String(n));
 };
 const getCounter = async (env, key) => Number(env.TIKSAVE_KV ? await env.TIKSAVE_KV.get(key) : 0) || 0;
-const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replaceAll("+","-").replaceAll("/","_");
 async function sign(value, secret) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
   return base64url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
