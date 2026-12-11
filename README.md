@@ -25,6 +25,9 @@ TikSavePro adalah aplikasi web downloader khusus TikTok dengan tampilan responsi
 
 ## Deploy
 
+Cloudflare Pages project `tiksavepro` has been provisioned and linked to this GitHub repository. The temporary production address is `https://tiksavepro-44r.pages.dev`. A Cloudflare KV namespace is provisioned and bound as `TIKSAVE_KV` for production and preview.
+
+
 Hubungkan repository ini ke Cloudflare Pages (Git integration), gunakan branch `main`, tanpa build command, dan root repository sebagai output directory. Tambahkan binding KV bernama `TIKSAVE_KV`, lalu buat secrets `ADMIN_PIN` dan `ADMIN_SESSION_SECRET`.
 
 Ikuti panduan lengkap di [SETUP-CLOUDFLARE.md](SETUP-CLOUDFLARE.md).
