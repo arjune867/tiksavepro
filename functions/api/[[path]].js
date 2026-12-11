@@ -71,6 +71,7 @@ async function handleApi(request, env) {
     } catch { return json({error:"Tidak dapat menghubungi layanan TikTok saat ini."},502); }
   }
   if (path === "/api/admin/login" && request.method === "POST") {
+    if (!(await rateLimit(request,env))) return json({error:"Terlalu banyak percobaan login. Coba lagi satu menit."},429);
     const body = await readJson(request);
     if (!env.ADMIN_PIN || !env.ADMIN_SESSION_SECRET) return json({error:"Admin belum dikonfigurasi. Atur ADMIN_PIN dan ADMIN_SESSION_SECRET di Cloudflare."},503);
     if (String(body.pin || "") !== env.ADMIN_PIN) return json({error:"PIN tidak valid."},401);
