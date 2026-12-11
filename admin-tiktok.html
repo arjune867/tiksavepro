@@ -306,11 +306,9 @@
     <script>
         const TIKTOK_ADMIN_CONFIG_KEY = "tiksavepro_admin_config_v1";
         const TIKTOK_PIN_KEY = "tiksavepro_admin_pin_v1";
-        const TIKTOK_SESSION_KEY = "tiksavepro_admin_unlocked";
-
-        function getSavedPin() {
-            return localStorage.getItem(TIKTOK_PIN_KEY) || "123456";
-        }
+        const TIKTOK_SESSION_KEY = "tiksavepro_admin_token_v1";
+        const ADMIN_API = "/api/admin";
+        function adminHeaders() { return { "Content-Type": "application/json", "Authorization": `Bearer ${sessionStorage.getItem(TIKTOK_SESSION_KEY) || ""}` }; }
 
         function getConfig() {
             try {
@@ -338,22 +336,39 @@
 
         let currentConfig = getConfig();
 
-        document.getElementById("loginForm").addEventListener("submit", function(e) {
+        document.getElementById("loginForm").addEventListener("submit", async function(e) {
             e.preventDefault();
             const pin = document.getElementById("adminPinInput").value.trim();
-            if (pin === getSavedPin()) {
-                sessionStorage.setItem(TIKTOK_SESSION_KEY, "true");
-                unlockDashboard();
-            } else {
-                document.getElementById("loginError").classList.remove("hidden");
-            }
+            try {
+                const res = await fetch(`${ADMIN_API}/login`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({pin}) });
+                const data = await res.json();
+                if (!res.ok || !data.token) throw new Error(data.error || "PIN tidak valid");
+                sessionStorage.setItem(TIKTOK_SESSION_KEY, data.token);
+                await unlockDashboard();
+            } catch (err) { document.getElementById("loginError").classList.remove("hidden"); }
         });
 
-        function unlockDashboard() {
-            document.getElementById("loginGate").classList.add("hidden");
-            document.getElementById("adminDashboard").classList.remove("hidden");
-            populateFields();
-            testTikTokApi();
+        async function unlockDashboard() {
+            const token = sessionStorage.getItem(TIKTOK_SESSION_KEY);
+            if (!token || token === "true") { sessionStorage.removeItem(TIKTOK_SESSION_KEY); return; }
+            try {
+                const res = await fetch(`${ADMIN_API}/config`, { headers: adminHeaders() });
+                if (!res.ok) throw new Error("Sesi admin tidak valid");
+                currentConfig = await res.json();
+                document.getElementById("loginGate").classList.add("hidden");
+                document.getElementById("adminDashboard").classList.remove("hidden");
+                populateFields();
+                loadAdminStats();
+                testTikTokApi();
+            } catch (e) { sessionStorage.removeItem(TIKSAVE_SESSION_KEY); }
+        }
+        async function loadAdminStats() {
+            try { const r=await fetch(`${ADMIN_API}/stats`,{headers:adminHeaders()}); if(!r.ok)return; const s=await r.json();
+                const cards=document.querySelectorAll("#tab-general .grid.grid-cols-1.sm\\:grid-cols-3 > div");
+                if(cards[0]) cards[0].querySelector("#statApiStatus").textContent="Online";
+                if(cards[1]) cards[1].querySelector(".text-lg.font-extrabold").textContent=`${s.visits||0} Kunjungan`;
+                if(cards[2]) cards[2].querySelector("#statAdsStatus").textContent=currentConfig.adsEnabled===false?"Nonaktif":"Aktif";
+            } catch(e) {}
         }
 
         function logoutAdmin() {
@@ -409,7 +424,8 @@
 
         function populateFields() {
             document.getElementById("cfgBrandName").value = currentConfig.brandName || "TikSavePro";
-            document.getElementById("cfgTikApiUrl").value = currentConfig.tikApiUrl || "https://www.tikwm.com/api/";
+            document.getElementById("cfgTikApiUrl").value = "Dikelola melalui Cloudflare Worker";
+            document.getElementById("cfgTikApiUrl").disabled = true;
             document.getElementById("cfgFeatPhoto").checked = currentConfig.features?.photo !== false;
             document.getElementById("cfgFeatMp3").checked = currentConfig.features?.mp3 !== false;
             document.getElementById("cfgAdsEnabled").checked = currentConfig.adsEnabled !== false;
@@ -426,10 +442,9 @@
             document.getElementById("statAdsStatus").textContent = currentConfig.adsEnabled !== false ? "4 Slot Aktif" : "Nonaktif";
         }
 
-        function saveAllSettings() {
+        async function saveAllSettings() {
             currentConfig = {
                 brandName: document.getElementById("cfgBrandName").value.trim() || "TikSavePro",
-                tikApiUrl: document.getElementById("cfgTikApiUrl").value.trim() || "https://www.tikwm.com/api/",
                 features: {
                     photo: document.getElementById("cfgFeatPhoto").checked,
                     mp3: document.getElementById("cfgFeatMp3").checked
@@ -448,25 +463,22 @@
                 }
             };
 
-            localStorage.setItem(TIKTOK_ADMIN_CONFIG_KEY, JSON.stringify(currentConfig));
-            document.getElementById("statAdsStatus").textContent = currentConfig.adsEnabled ? "4 Slot Aktif" : "Nonaktif";
-            showToast("Pengaturan TikSavePro berhasil disimpan!");
+            try {
+                const res=await fetch(`${ADMIN_API}/config`,{method:"PUT",headers:adminHeaders(),body:JSON.stringify(currentConfig)});
+                const data=await res.json(); if(!res.ok) throw new Error(data.error||"Gagal menyimpan");
+                document.getElementById("statAdsStatus").textContent = currentConfig.adsEnabled ? "4 Slot Aktif" : "Nonaktif";
+                showToast("Pengaturan TikSavePro berhasil disimpan ke Cloudflare!");
+            } catch(e) { showToast(e.message || "Gagal menyimpan pengaturan"); }
         }
 
         function updateAdminPin() {
-            const newPin = document.getElementById("cfgNewPin").value.trim();
-            if (newPin.length < 4) {
-                showToast("PIN minimal 4 karakter!");
-                return;
-            }
-            localStorage.setItem(TIKTOK_PIN_KEY, newPin);
+            showToast("Ubah ADMIN_PIN melalui Cloudflare Pages > Settings > Variables and Secrets, lalu deploy ulang.");
             document.getElementById("cfgNewPin").value = "";
-            showToast("PIN Admin TikSavePro diperbarui!");
         }
 
         async function testTikTokApi() {
             const statusEl = document.getElementById("statApiStatus");
-            const endpoint = document.getElementById("cfgTikApiUrl").value.trim() || currentConfig.tikApiUrl;
+            const endpoint = "/api/health";
             statusEl.textContent = "Mengecek...";
             statusEl.className = "text-lg font-extrabold text-amber-500";
             try {
