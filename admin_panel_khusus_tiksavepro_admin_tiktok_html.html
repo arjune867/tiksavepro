@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — TikSavePro Control Center</title>
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        tt: {
+                            bg: '#09090B',
+                            surface: '#121216',
+                            card: '#18181D',
+                            cyan: '#00F2FE',
+                            pink: '#FE2C55',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        #adminSidebar {
+            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sidebar-collapsed .nav-label,
+        .sidebar-collapsed .brand-text,
+        .sidebar-collapsed .sidebar-section-title {
+            display: none;
+        }
+        .sidebar-collapsed .nav-item,
+        .sidebar-collapsed .brand-wrapper {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased">
+
+    <!-- ============================================================== -->
+    <!-- GERBANG LOGIN ADMIN TIKSAVEPRO                                 -->
+    <!-- ============================================================== -->
+    <div id="loginGate" class="fixed inset-0 bg-tt-bg z-50 flex items-center justify-center p-4">
+        <div class="bg-tt-card border border-zinc-800 rounded-3xl max-w-sm w-full p-7 shadow-2xl text-center">
+            <div class="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-700 text-white flex items-center justify-center mx-auto mb-4 text-2xl shadow-[3px_3px_0px_#FE2C55,-3px_-3px_0px_#00F2FE]">
+                <i class="fa-brands fa-tiktok"></i>
+            </div>
+            <h1 class="text-xl font-extrabold text-white mb-1">Admin TikSave<span class="text-tt-pink">Pro</span></h1>
+            <p class="text-xs text-zinc-400 mb-6">Masukkan PIN Admin untuk mengelola situs TikTok Downloader & iklan.<br><span class="text-zinc-500">(PIN Default: <strong class="text-zinc-200">123456</strong>)</span></p>
+
+            <form id="loginForm" class="space-y-3">
+                <input 
+                    type="password" 
+                    id="adminPinInput" 
+                    placeholder="Masukkan PIN Admin..." 
+                    class="w-full px-4 py-3.5 rounded-xl bg-tt-bg border border-zinc-700 text-white text-center tracking-widest font-bold focus:outline-none focus:border-tt-pink"
+                    required
+                >
+                <p id="loginError" class="hidden text-xs text-rose-400 font-medium">PIN salah! Silakan coba lagi.</p>
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-tt-pink hover:bg-rose-600 text-white font-bold text-sm shadow-lg shadow-rose-600/25 transition">
+                    Masuk ke Panel TikSavePro
+                </button>
+            </form>
+
+            <a href="tiktok.html" class="inline-block mt-5 text-xs text-zinc-500 hover:text-zinc-300 transition">
+                &larr; Kembali ke TikSavePro
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- DASHBOARD ADMIN UTAMA TIKSAVEPRO                               -->
+    <!-- ============================================================== -->
+    <div id="adminDashboard" class="hidden min-h-screen flex">
+
+        <div id="mobileBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/70 z-40 hidden lg:hidden"></div>
+
+        <!-- SIDEBAR COLLAPSIBLE -->
+        <aside id="adminSidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-tt-bg text-zinc-300 flex flex-col border-r border-zinc-800 -translate-x-full lg:translate-x-0 shrink-0">
+            <div class="brand-wrapper h-16 px-4 flex items-center justify-between border-b border-zinc-800 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-white text-base shadow-[2px_2px_0px_#FE2C55,-2px_-2px_0px_#00F2FE] shrink-0">
+                        <i class="fa-brands fa-tiktok"></i>
+                    </div>
+                    <div class="brand-text truncate">
+                        <span class="font-extrabold text-base text-white block leading-none">TikSave<span class="text-tt-pink">Admin</span></span>
+                        <span class="text-[10px] text-zinc-500 uppercase tracking-wider">Control Panel</span>
+                    </div>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <nav class="flex-grow py-4 px-3 space-y-1">
+                <p class="sidebar-section-title px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">Pengaturan Situs</p>
+
+                <button onclick="switchTab('general')" data-tab="general" title="Umum & API TikTok" class="nav-item admin-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold bg-tt-pink text-white transition">
+                    <span class="w-6 text-center shrink-0"><i class="fa-solid fa-sliders"></i></span>
+                    <span class="nav-label truncate">Umum, Fitur & API</span>
+                </button>
+
+                <button onclick="switchTab('ads')" data-tab="ads" title="Monetisasi & Slot Iklan" class="nav-item admin-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-900 hover:text-white transition">
+                    <span class="w-6 text-center shrink-0"><i class="fa-solid fa-rectangle-ad"></i></span>
+                    <span class="nav-label truncate">Slot Iklan & Direct Link</span>
+                </button>
+
+                <button onclick="switchTab('security')" data-tab="security" title="Ganti PIN Admin" class="nav-item admin-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-900 hover:text-white transition">
+                    <span class="w-6 text-center shrink-0"><i class="fa-solid fa-key"></i></span>
+                    <span class="nav-label truncate">Ganti PIN Admin</span>
+                </button>
+            </nav>
+
+            <div class="p-3 border-t border-zinc-800 space-y-2">
+                <a href="tiktok.html" target="_blank" title="Buka TikSavePro" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-tt-cyan border border-zinc-800 transition">
+                    <span class="w-6 text-center shrink-0"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    <span class="nav-label truncate">Lihat Halaman TikTok</span>
+                </a>
+                <button onclick="logoutAdmin()" title="Kunci Panel" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition">
+                    <span class="w-6 text-center shrink-0"><i class="fa-solid fa-right-from-bracket"></i></span>
+                    <span class="nav-label truncate">Kunci Panel</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <div class="flex-grow flex flex-col min-w-0">
+            <header class="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <button onclick="toggleSidebarCollapse()" class="hidden lg:flex w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 items-center justify-center" title="Mode Ikon Saja">
+                        <i class="fa-solid fa-bars-staggered"></i>
+                    </button>
+                    <h2 id="adminPageTitle" class="font-extrabold text-base sm:text-lg text-slate-900">Umum, Fitur & API TikTok</h2>
+                </div>
+
+                <button onclick="saveAllSettings()" class="px-4 py-2 rounded-xl bg-tt-pink hover:bg-rose-600 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Simpan Perubahan</span>
+                </button>
+            </header>
+
+            <!-- Toast Notifikasi -->
+            <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-tt-bg text-white px-5 py-3.5 rounded-2xl shadow-xl border border-zinc-700 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
+                <i class="fa-solid fa-circle-check text-tt-cyan text-base"></i>
+                <span id="toastText">Pengaturan berhasil disimpan!</span>
+            </div>
+
+            <main class="max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+                <!-- TAB 1: UMUM, FITUR & API -->
+                <section id="tab-general" class="admin-panel space-y-6">
+                    <!-- Stat Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-400 uppercase">Status Engine TikTok</span>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span id="statApiStatus" class="text-lg font-extrabold text-emerald-600">Mengecek...</span>
+                                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></span>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-400 uppercase">Mode Unduhan</span>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span class="text-lg font-extrabold text-slate-900">MP4 • Foto • MP3</span>
+                                <span class="w-10 h-10 rounded-xl bg-rose-50 text-tt-pink flex items-center justify-center"><i class="fa-brands fa-tiktok"></i></span>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-400 uppercase">Status Monetisasi</span>
+                            <div class="mt-2 flex items-center justify-between">
+                                <span id="statAdsStatus" class="text-lg font-extrabold text-amber-600">Aktif</span>
+                                <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-dollar-sign"></i></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Identitas & Endpoint API -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+                        <h3 class="font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3">Identitas & Endpoint API TikTok</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Brand Situs</label>
+                                <input type="text" id="cfgBrandName" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-tt-pink" placeholder="TikSavePro">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Endpoint API TikTok (TikWM / Custom API)</label>
+                                <div class="flex gap-2">
+                                    <input type="url" id="cfgTikApiUrl" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-tt-pink" placeholder="https://www.tikwm.com/api/">
+                                    <button type="button" onclick="testTikTokApi()" class="px-3.5 py-2.5 rounded-xl bg-tt-bg hover:bg-zinc-800 text-white text-xs font-bold shrink-0">Tes API</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Tab Fitur -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+                        <h3 class="font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3">Aktifkan / Sembunyikan Tab Fitur di Hero</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                <span class="text-xs font-bold text-slate-800"><i class="fa-solid fa-video text-tt-pink mr-2"></i>Video No Watermark</span>
+                                <input type="checkbox" checked disabled class="w-4 h-4 accent-rose-600 rounded">
+                            </label>
+                            <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                <span class="text-xs font-bold text-slate-800"><i class="fa-solid fa-images text-cyan-600 mr-2"></i>Tab Slide Foto</span>
+                                <input type="checkbox" id="cfgFeatPhoto" class="w-4 h-4 accent-rose-600 rounded">
+                            </label>
+                            <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                <span class="text-xs font-bold text-slate-800"><i class="fa-solid fa-music text-amber-500 mr-2"></i>Tab Audio MP3</span>
+                                <input type="checkbox" id="cfgFeatMp3" class="w-4 h-4 accent-rose-600 rounded">
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: SLOT IKLAN & MONETISASI -->
+                <section id="tab-ads" class="admin-panel hidden bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                        <div>
+                            <h3 class="font-extrabold text-base text-slate-900">Pengaturan Iklan Khusus TikSavePro</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Mendukung kode HTML/JS dari Google AdSense, Adsterra, HilltopAds, dan MGID.</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer bg-slate-100 px-3.5 py-2 rounded-xl shrink-0">
+                            <input type="checkbox" id="cfgAdsEnabled" class="w-4 h-4 accent-rose-600 rounded">
+                            <span class="text-xs font-bold text-slate-800">Aktifkan Semua Iklan</span>
+                        </label>
+                    </div>
+
+                    <!-- Global Head & Popunder/Social Bar -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">Global Head Script (AdSense Auto Ads)</label>
+                            <textarea id="cfgHeadScript" rows="3" placeholder="<script async src='...'></script>" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:border-tt-pink"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">Global Social Bar / Popunder (Adsterra / HilltopAds)</label>
+                            <textarea id="cfgSocialPopCode" rows="3" placeholder="<script src='//...'></script>" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:border-tt-pink"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Direct Link Slot 3 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Slot 3: Teks Direct Link di Kartu Hasil</label>
+                            <input type="text" id="cfgAd3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" placeholder="⚡ Download Kecepatan Penuh Tanpa Batas">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Slot 3: URL Direct Link (Adsterra / HilltopAds)</label>
+                            <input type="url" id="cfgAdDirectUrl" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" placeholder="https://www.highcpmgate.com/...">
+                        </div>
+                    </div>
+
+                    <!-- Banner Per Slot -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Slot 1: Top Leaderboard (728x90 / Responsive)</label>
+                            <textarea id="cfgAd1Code" rows="3" placeholder="Tempel kode banner atas..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-tt-pink"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Slot 2: Below Input High-CTR (336x280 / Native)</label>
+                            <textarea id="cfgAd2Code" rows="3" placeholder="Tempel kode banner di bawah input..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-tt-pink"></textarea>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Slot 4: Sticky Bottom Anchor Ad (320x50 / 728x90)</label>
+                            <textarea id="cfgAd4Code" rows="3" placeholder="Tempel kode banner melayang di bawah layar..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-tt-pink"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: KEAMANAN PIN -->
+                <section id="tab-security" class="admin-panel hidden bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="font-extrabold text-base text-slate-900">Keamanan Akses Admin TikSavePro</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Ubah PIN login agar panel ini terlindungi.</p>
+                    </div>
+                    <div class="max-w-sm space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">PIN Admin Baru</label>
+                            <input type="text" id="cfgNewPin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" placeholder="Minimal 4 karakter/angka">
+                        </div>
+                        <button type="button" onclick="updateAdminPin()" class="px-4 py-2.5 rounded-xl bg-tt-bg hover:bg-zinc-800 text-white text-xs font-bold">
+                            Perbarui PIN Admin
+                        </button>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const TIKTOK_ADMIN_CONFIG_KEY = "tiksavepro_admin_config_v1";
+        const TIKTOK_PIN_KEY = "tiksavepro_admin_pin_v1";
+        const TIKTOK_SESSION_KEY = "tiksavepro_admin_unlocked";
+
+        function getSavedPin() {
+            return localStorage.getItem(TIKTOK_PIN_KEY) || "123456";
+        }
+
+        function getConfig() {
+            try {
+                const raw = localStorage.getItem(TIKTOK_ADMIN_CONFIG_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return {
+                brandName: "TikSavePro",
+                tikApiUrl: "https://www.tikwm.com/api/",
+                features: { photo: true, mp3: true },
+                adsEnabled: true,
+                adDirectUrl: "",
+                adTexts: {
+                    ad3: "⚡ Download Kecepatan Penuh Tanpa Batas (Klik Sponsor)"
+                },
+                adCodes: {
+                    headScript: "",
+                    socialPopCode: "",
+                    ad1Code: "",
+                    ad2Code: "",
+                    ad4Code: ""
+                }
+            };
+        }
+
+        let currentConfig = getConfig();
+
+        document.getElementById("loginForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const pin = document.getElementById("adminPinInput").value.trim();
+            if (pin === getSavedPin()) {
+                sessionStorage.setItem(TIKTOK_SESSION_KEY, "true");
+                unlockDashboard();
+            } else {
+                document.getElementById("loginError").classList.remove("hidden");
+            }
+        });
+
+        function unlockDashboard() {
+            document.getElementById("loginGate").classList.add("hidden");
+            document.getElementById("adminDashboard").classList.remove("hidden");
+            populateFields();
+            testTikTokApi();
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem(TIKTOK_SESSION_KEY);
+            location.reload();
+        }
+
+        if (sessionStorage.getItem(TIKTOK_SESSION_KEY) === "true") {
+            unlockDashboard();
+        }
+
+        function toggleSidebarCollapse() {
+            const sb = document.getElementById("adminSidebar");
+            const collapsed = sb.classList.toggle("sidebar-collapsed");
+            sb.classList.toggle("w-64", !collapsed);
+            sb.classList.toggle("w-20", collapsed);
+        }
+
+        function toggleMobileSidebar() {
+            const sb = document.getElementById("adminSidebar");
+            const bd = document.getElementById("mobileBackdrop");
+            const closed = sb.classList.contains("-translate-x-full");
+            sb.classList.toggle("-translate-x-full", !closed);
+            bd.classList.toggle("hidden", !closed);
+        }
+
+        function switchTab(tabId) {
+            const titles = {
+                general: "Umum, Fitur & API TikTok",
+                ads: "Slot Iklan & Direct Link",
+                security: "Keamanan PIN Admin"
+            };
+            document.getElementById("adminPageTitle").textContent = titles[tabId] || "Admin TikSavePro";
+
+            document.querySelectorAll(".admin-panel").forEach(p => p.classList.add("hidden"));
+            document.getElementById(`tab-${tabId}`).classList.remove("hidden");
+
+            document.querySelectorAll(".admin-tab").forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add("bg-tt-pink", "text-white", "font-bold");
+                    btn.classList.remove("text-zinc-400", "hover:bg-zinc-900");
+                } else {
+                    btn.classList.remove("bg-tt-pink", "text-white", "font-bold");
+                    btn.classList.add("text-zinc-400", "hover:bg-zinc-900");
+                }
+            });
+
+            if (window.innerWidth < 1024) {
+                document.getElementById("adminSidebar").classList.add("-translate-x-full");
+                document.getElementById("mobileBackdrop").classList.add("hidden");
+            }
+        }
+
+        function populateFields() {
+            document.getElementById("cfgBrandName").value = currentConfig.brandName || "TikSavePro";
+            document.getElementById("cfgTikApiUrl").value = currentConfig.tikApiUrl || "https://www.tikwm.com/api/";
+            document.getElementById("cfgFeatPhoto").checked = currentConfig.features?.photo !== false;
+            document.getElementById("cfgFeatMp3").checked = currentConfig.features?.mp3 !== false;
+            document.getElementById("cfgAdsEnabled").checked = currentConfig.adsEnabled !== false;
+            document.getElementById("cfgAdDirectUrl").value = currentConfig.adDirectUrl || "";
+            document.getElementById("cfgAd3").value = currentConfig.adTexts?.ad3 || "⚡ Download Kecepatan Penuh Tanpa Batas (Klik Sponsor)";
+
+            const codes = currentConfig.adCodes || {};
+            document.getElementById("cfgHeadScript").value = codes.headScript || "";
+            document.getElementById("cfgSocialPopCode").value = codes.socialPopCode || "";
+            document.getElementById("cfgAd1Code").value = codes.ad1Code || "";
+            document.getElementById("cfgAd2Code").value = codes.ad2Code || "";
+            document.getElementById("cfgAd4Code").value = codes.ad4Code || "";
+
+            document.getElementById("statAdsStatus").textContent = currentConfig.adsEnabled !== false ? "4 Slot Aktif" : "Nonaktif";
+        }
+
+        function saveAllSettings() {
+            currentConfig = {
+                brandName: document.getElementById("cfgBrandName").value.trim() || "TikSavePro",
+                tikApiUrl: document.getElementById("cfgTikApiUrl").value.trim() || "https://www.tikwm.com/api/",
+                features: {
+                    photo: document.getElementById("cfgFeatPhoto").checked,
+                    mp3: document.getElementById("cfgFeatMp3").checked
+                },
+                adsEnabled: document.getElementById("cfgAdsEnabled").checked,
+                adDirectUrl: document.getElementById("cfgAdDirectUrl").value.trim(),
+                adTexts: {
+                    ad3: document.getElementById("cfgAd3").value
+                },
+                adCodes: {
+                    headScript: document.getElementById("cfgHeadScript").value,
+                    socialPopCode: document.getElementById("cfgSocialPopCode").value,
+                    ad1Code: document.getElementById("cfgAd1Code").value,
+                    ad2Code: document.getElementById("cfgAd2Code").value,
+                    ad4Code: document.getElementById("cfgAd4Code").value
+                }
+            };
+
+            localStorage.setItem(TIKTOK_ADMIN_CONFIG_KEY, JSON.stringify(currentConfig));
+            document.getElementById("statAdsStatus").textContent = currentConfig.adsEnabled ? "4 Slot Aktif" : "Nonaktif";
+            showToast("Pengaturan TikSavePro berhasil disimpan!");
+        }
+
+        function updateAdminPin() {
+            const newPin = document.getElementById("cfgNewPin").value.trim();
+            if (newPin.length < 4) {
+                showToast("PIN minimal 4 karakter!");
+                return;
+            }
+            localStorage.setItem(TIKTOK_PIN_KEY, newPin);
+            document.getElementById("cfgNewPin").value = "";
+            showToast("PIN Admin TikSavePro diperbarui!");
+        }
+
+        async function testTikTokApi() {
+            const statusEl = document.getElementById("statApiStatus");
+            const endpoint = document.getElementById("cfgTikApiUrl").value.trim() || currentConfig.tikApiUrl;
+            statusEl.textContent = "Mengecek...";
+            statusEl.className = "text-lg font-extrabold text-amber-500";
+            try {
+                const res = await fetch(endpoint);
+                if (res.ok) {
+                    statusEl.textContent = "Online (Siap)";
+                    statusEl.className = "text-lg font-extrabold text-emerald-600";
+                } else {
+                    throw new Error("Offline");
+                }
+            } catch (e) {
+                statusEl.textContent = "Perlu Cek URL";
+                statusEl.className = "text-lg font-extrabold text-rose-600";
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastBanner");
+            document.getElementById("toastText").textContent = msg;
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 3500);
+        }
+    </script>
+</body>
+</html>
