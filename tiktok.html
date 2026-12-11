@@ -475,48 +475,7 @@
         }
 
         function syncAdminAds() {
-            try {
-                const rawTik = localStorage.getItem(TIKTOK_ADMIN_CONFIG_KEY);
-                const rawGlobal = localStorage.getItem(STORAGE_CONFIG_KEY);
-                const localCfg = rawTik ? JSON.parse(rawTik) : (rawGlobal ? JSON.parse(rawGlobal) : null);
-                if (localCfg) applyPublicConfig(localCfg);
-                fetch("/api/config").then(r => r.ok ? r.json() : null).then(cfg => { if (cfg) applyPublicConfig(cfg); }).catch(() => {});
-                return;
-
-                if (cfg.brandName) {
-                    document.getElementById("ttBrandTitle").textContent = cfg.brandName;
-                    document.getElementById("ttFooterBrand").textContent = cfg.brandName;
-                    document.getElementById("ttCopyBrand").textContent = cfg.brandName;
-                    document.title = `${cfg.brandName} — Download Video TikTok Tanpa Watermark HD & MP3 Gratis`;
-                }
-
-                if (cfg.tikApiUrl) {
-                    customTikApiEndpoint = cfg.tikApiUrl;
-                }
-
-                // Kontrol Tab Fitur (Video / Slide Foto / MP3)
-                if (cfg.features) {
-                    if (cfg.features.photo === false) document.getElementById("tabModePhoto")?.classList.add("hidden");
-                    if (cfg.features.mp3 === false) document.getElementById("tabModeMp3")?.classList.add("hidden");
-                }
-
-                const adIds = ["adSlot1", "adSlot2", "adSlot3", "stickyBottomAd"];
-                adIds.forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.style.display = cfg.adsEnabled === false ? "none" : "";
-                });
-
-                if (cfg.adsEnabled !== false) {
-                    if (cfg.adTexts?.ad3) document.getElementById("adDirectLink3").textContent = cfg.adTexts.ad3;
-                    if (cfg.adDirectUrl) document.getElementById("adDirectLink3").href = cfg.adDirectUrl;
-                    const codes = cfg.adCodes || {};
-                    if (codes.headScript) injectExecutableHtml(document.head, codes.headScript);
-                    if (codes.ad1Code) injectExecutableHtml(document.getElementById("adContainer1"), codes.ad1Code);
-                    if (codes.ad2Code) injectExecutableHtml(document.getElementById("adContainer2"), codes.ad2Code);
-                    if (codes.ad4Code) injectExecutableHtml(document.getElementById("adContainer4"), codes.ad4Code);
-                    if (codes.socialPopCode) injectExecutableHtml(document.getElementById("globalAdScriptsContainer"), codes.socialPopCode);
-                }
-            } catch (e) {}
+            fetch("/api/config").then(r => r.ok ? r.json() : null).then(cfg => { if (cfg) applyPublicConfig(cfg); }).catch(() => {});
         }
 
         // Drawer Mobile
